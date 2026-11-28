@@ -918,7 +918,7 @@ class TestCalculateLocationData(unittest.TestCase):
 
 
 class TestWebChatPacketMonitor(unittest.TestCase):
-    """The monitor is registered with aprsd's PacketCollector at import."""
+    """The monitor is registered when the webchat command starts."""
 
     def test_conforms_to_packet_monitor_protocol(self):
         from aprsd.packets.collector import PacketMonitor
@@ -928,7 +928,11 @@ class TestWebChatPacketMonitor(unittest.TestCase):
 
     def test_is_enabled_follows_config(self):
         monitor = webchat.WebChatPacketMonitor()
-        with mock.patch.object(CONF.aprsd_webchat_extension, "enabled", False):
+        with mock.patch.object(
+            CONF.aprsd_webchat_extension, "enable_packet_monitor", False
+        ):
             self.assertFalse(monitor.is_enabled())
-        with mock.patch.object(CONF.aprsd_webchat_extension, "enabled", True):
+        with mock.patch.object(
+            CONF.aprsd_webchat_extension, "enable_packet_monitor", True
+        ):
             self.assertTrue(monitor.is_enabled())

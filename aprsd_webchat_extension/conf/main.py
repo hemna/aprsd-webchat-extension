@@ -7,10 +7,10 @@ extension_group = cfg.OptGroup(
 
 extension_opts = [
     cfg.BoolOpt(
-        "enabled",
+        "enable_packet_monitor",
         default=True,
-        help="Enable the extension? When false the web UI gets no live "
-        "rx/tx packet monitoring.",
+        help="Send live rx/tx packet events to the web UI (radio icon "
+        "blinking). This does not disable the webchat server or messaging.",
     ),
     cfg.StrOpt(
         "web_ip",
