@@ -915,3 +915,20 @@ class TestCalculateLocationData(unittest.TestCase):
         """The callsign in input must be preserved in the output."""
         result = webchat._calculate_location_data(self._base_data(callsign="K9TEST"))
         self.assertEqual(result["callsign"], "K9TEST")
+
+
+class TestWebChatPacketMonitor(unittest.TestCase):
+    """The monitor is registered with aprsd's PacketCollector at import."""
+
+    def test_conforms_to_packet_monitor_protocol(self):
+        from aprsd.packets.collector import PacketMonitor
+
+        # register() rejects a monitor missing is_enabled() on aprsd 5.1.0.
+        self.assertIsInstance(webchat.WebChatPacketMonitor, PacketMonitor)
+
+    def test_is_enabled_follows_config(self):
+        monitor = webchat.WebChatPacketMonitor()
+        with mock.patch.object(CONF.aprsd_webchat_extension, "enabled", False):
+            self.assertFalse(monitor.is_enabled())
+        with mock.patch.object(CONF.aprsd_webchat_extension, "enabled", True):
+            self.assertTrue(monitor.is_enabled())

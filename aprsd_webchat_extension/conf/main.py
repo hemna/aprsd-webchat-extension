@@ -6,6 +6,12 @@ extension_group = cfg.OptGroup(
 )
 
 extension_opts = [
+    cfg.BoolOpt(
+        "enabled",
+        default=True,
+        help="Enable the extension? When false the web UI gets no live "
+        "rx/tx packet monitoring.",
+    ),
     cfg.StrOpt(
         "web_ip",
         default="0.0.0.0",

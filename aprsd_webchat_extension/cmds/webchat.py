@@ -154,6 +154,9 @@ def _is_gps_extension_active():
 class WebChatPacketMonitor:
     """Class to monitor packets for the webchat UI radio icon blinking."""
 
+    def is_enabled(self) -> bool:
+        return CONF.aprsd_webchat_extension.enabled
+
     def rx(self, packet: packets.Packet):
         if getattr(packet, "to_call", None) == CONF.callsign:
             socketio.emit(
