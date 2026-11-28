@@ -155,9 +155,13 @@ def _is_extension_enabled():
     """Check if the extension is enabled in config.
 
     When false, `aprsd webchat` exits before starting the web server or
-    any APRS threads.
+    any APRS threads.  An older install that does not register the
+    option yet defaults to enabled.
     """
-    return bool(CONF.aprsd_webchat_extension.enabled)
+    try:
+        return bool(CONF.aprsd_webchat_extension.enabled)
+    except (cfg.NoSuchOptError, AttributeError):
+        return True
 
 
 class WebChatPacketMonitor:

@@ -934,6 +934,20 @@ class TestWebChatPacketMonitor(unittest.TestCase):
         with mock.patch.object(CONF.aprsd_webchat_extension, "enabled", True):
             self.assertTrue(monitor.is_enabled())
 
+    def test_missing_option_defaults_to_enabled(self):
+        """An install without the option registered must not crash."""
+
+        class _MissingGroup:
+            @property
+            def enabled(self):
+                raise cfg.NoSuchOptError("enabled")
+
+        class _MissingConf:
+            aprsd_webchat_extension = _MissingGroup()
+
+        with mock.patch("aprsd_webchat_extension.cmds.webchat.CONF", _MissingConf()):
+            self.assertTrue(webchat._is_extension_enabled())
+
     @mock.patch(
         "aprsd_webchat_extension.cmds.webchat._is_extension_enabled",
         return_value=False,

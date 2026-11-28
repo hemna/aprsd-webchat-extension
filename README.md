@@ -63,6 +63,10 @@ Add the following section to your APRSD configuration file to customize the webc
 
 ``` yaml
 [aprsd_webchat_extension]
+# Enable the webchat extension (default: True). When False, `aprsd webchat`
+# exits without starting the web server or any APRS threads.
+enabled = True
+
 # IP address to listen on (default: 0.0.0.0 - all interfaces)
 web_ip = 0.0.0.0
 
