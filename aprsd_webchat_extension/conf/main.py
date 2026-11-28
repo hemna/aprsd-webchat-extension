@@ -7,10 +7,11 @@ extension_group = cfg.OptGroup(
 
 extension_opts = [
     cfg.BoolOpt(
-        "enable_packet_monitor",
+        "enabled",
         default=True,
-        help="Send live rx/tx packet events to the web UI (radio icon "
-        "blinking). This does not disable the webchat server or messaging.",
+        help="Enable the aprsd-webchat-extension. When false, the "
+        "webchat command exits immediately without starting the web "
+        "server or any APRS threads.",
     ),
     cfg.StrOpt(
         "web_ip",

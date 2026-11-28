@@ -5,6 +5,7 @@ from unittest import mock
 import flask
 import flask_socketio
 from aprsd import conf  # noqa: F401
+from aprsd.main import cli
 from aprsd.packets import core
 from click.testing import CliRunner
 from oslo_config import cfg
@@ -928,11 +929,34 @@ class TestWebChatPacketMonitor(unittest.TestCase):
 
     def test_is_enabled_follows_config(self):
         monitor = webchat.WebChatPacketMonitor()
-        with mock.patch.object(
-            CONF.aprsd_webchat_extension, "enable_packet_monitor", False
-        ):
+        with mock.patch.object(CONF.aprsd_webchat_extension, "enabled", False):
             self.assertFalse(monitor.is_enabled())
-        with mock.patch.object(
-            CONF.aprsd_webchat_extension, "enable_packet_monitor", True
-        ):
+        with mock.patch.object(CONF.aprsd_webchat_extension, "enabled", True):
             self.assertTrue(monitor.is_enabled())
+
+    @mock.patch(
+        "aprsd_webchat_extension.cmds.webchat._is_extension_enabled",
+        return_value=False,
+    )
+    def test_disabled_extension_exits_before_starting(self, mock_enabled):
+        """enabled = false must not start the client, web server or threads."""
+        runner = CliRunner()
+        with (
+            mock.patch(
+                "aprsd_webchat_extension.cmds.webchat.APRSDClient"
+            ) as client_cls,
+            mock.patch(
+                "aprsd_webchat_extension.cmds.webchat.service.ServiceThreads"
+            ) as service_cls,
+            mock.patch("aprsd_webchat_extension.cmds.webchat.init_flask") as init_flask,
+            mock.patch(
+                "aprsd_webchat_extension.cmds.webchat.webchat_utils.setup_logging"
+            ),
+        ):
+            result = runner.invoke(cli, ["webchat"], catch_exceptions=False)
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        mock_enabled.assert_called_once()
+        client_cls.assert_not_called()
+        service_cls.assert_not_called()
+        init_flask.assert_not_called()
