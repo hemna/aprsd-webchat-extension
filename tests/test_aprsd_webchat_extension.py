@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import typing as t
@@ -948,6 +949,33 @@ class TestWebChatPacketMonitor(unittest.TestCase):
     def test_is_enabled_always_true_when_registered(self):
         """Registration only happens behind the enabled gate, so rx/tx run."""
         self.assertTrue(webchat.WebChatPacketMonitor().is_enabled())
+
+    def test_tx_emits_json_serializable_payload(self):
+        """Beacon packets hold a Position, which cannot be sent as-is."""
+        packet = core.BeaconPacket(
+            from_call=CONF.callsign,
+            to_call="APDW16",
+            position=core.Position(latitude=40.236, longitude=-78.827, comment="test"),
+        )
+        with mock.patch.object(webchat, "socketio", mock.Mock()) as mock_socketio:
+            webchat.WebChatPacketMonitor().tx(packet)
+
+        mock_socketio.emit.assert_called_once()
+        event, payload = mock_socketio.emit.call_args.args
+        self.assertEqual("tx_pkt", event)
+        self.assertEqual(
+            {"_type": packet._type, "from_call": CONF.callsign, "to_call": "APDW16"},
+            payload,
+        )
+        json.dumps(payload)
+
+    def test_rx_ignores_packets_for_other_callsigns(self):
+        packet = core.MessagePacket(
+            from_call="K9TEST", to_call="OTHER", message_text="hi"
+        )
+        with mock.patch.object(webchat, "socketio", mock.Mock()) as mock_socketio:
+            webchat.WebChatPacketMonitor().rx(packet)
+        mock_socketio.emit.assert_not_called()
 
     @mock.patch(
         "aprsd_webchat_extension.cmds.webchat._is_extension_enabled",
