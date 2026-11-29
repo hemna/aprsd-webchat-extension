@@ -1,3 +1,5 @@
+import os
+import tempfile
 import typing as t
 import unittest
 from unittest import mock
@@ -11,6 +13,7 @@ from click.testing import CliRunner
 from oslo_config import cfg
 
 from aprsd_webchat_extension.cmds import webchat
+from aprsd_webchat_extension.conf import main as conf_main
 
 from . import fake
 
@@ -918,6 +921,21 @@ class TestCalculateLocationData(unittest.TestCase):
         self.assertEqual(result["callsign"], "K9TEST")
 
 
+class TestEnabledOption(unittest.TestCase):
+    """The [aprsd_webchat_extension] enabled option."""
+
+    def test_enabled_option_is_read_from_config_file(self):
+        """A real config file with enabled = false must be parsed as False."""
+        test_conf = cfg.ConfigOpts()
+        conf_main.register_opts(test_conf)
+        with tempfile.NamedTemporaryFile("w", suffix=".conf", delete=False) as fh:
+            fh.write("[aprsd_webchat_extension]\nenabled = false\n")
+            path = fh.name
+        self.addCleanup(os.unlink, path)
+        test_conf([], project="aprsd", default_config_files=[path])
+        self.assertFalse(test_conf.aprsd_webchat_extension.enabled)
+
+
 class TestWebChatPacketMonitor(unittest.TestCase):
     """The monitor is registered when the webchat command starts."""
 
@@ -927,26 +945,9 @@ class TestWebChatPacketMonitor(unittest.TestCase):
         # register() rejects a monitor missing is_enabled() on aprsd 5.1.0.
         self.assertIsInstance(webchat.WebChatPacketMonitor, PacketMonitor)
 
-    def test_is_enabled_follows_config(self):
-        monitor = webchat.WebChatPacketMonitor()
-        with mock.patch.object(CONF.aprsd_webchat_extension, "enabled", False):
-            self.assertFalse(monitor.is_enabled())
-        with mock.patch.object(CONF.aprsd_webchat_extension, "enabled", True):
-            self.assertTrue(monitor.is_enabled())
-
-    def test_missing_option_defaults_to_enabled(self):
-        """An install without the option registered must not crash."""
-
-        class _MissingGroup:
-            @property
-            def enabled(self):
-                raise cfg.NoSuchOptError("enabled")
-
-        class _MissingConf:
-            aprsd_webchat_extension = _MissingGroup()
-
-        with mock.patch("aprsd_webchat_extension.cmds.webchat.CONF", _MissingConf()):
-            self.assertTrue(webchat._is_extension_enabled())
+    def test_is_enabled_always_true_when_registered(self):
+        """Registration only happens behind the enabled gate, so rx/tx run."""
+        self.assertTrue(webchat.WebChatPacketMonitor().is_enabled())
 
     @mock.patch(
         "aprsd_webchat_extension.cmds.webchat._is_extension_enabled",

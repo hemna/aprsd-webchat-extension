@@ -155,20 +155,18 @@ def _is_extension_enabled():
     """Check if the extension is enabled in config.
 
     When false, `aprsd webchat` exits before starting the web server or
-    any APRS threads.  An older install that does not register the
-    option yet defaults to enabled.
+    any APRS threads.
     """
-    try:
-        return bool(CONF.aprsd_webchat_extension.enabled)
-    except (cfg.NoSuchOptError, AttributeError):
-        return True
+    return bool(CONF.aprsd_webchat_extension.enabled)
 
 
 class WebChatPacketMonitor:
     """Class to monitor packets for the webchat UI radio icon blinking."""
 
     def is_enabled(self) -> bool:
-        return _is_extension_enabled()
+        # Required by aprsd's PacketMonitor protocol. The collector calls
+        # this per packet; we are only registered when we are enabled.
+        return True
 
     def rx(self, packet: packets.Packet):
         if getattr(packet, "to_call", None) == CONF.callsign:
