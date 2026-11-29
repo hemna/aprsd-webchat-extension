@@ -6,6 +6,13 @@ extension_group = cfg.OptGroup(
 )
 
 extension_opts = [
+    cfg.BoolOpt(
+        "enabled",
+        default=True,
+        help="Enable the aprsd-webchat-extension. When false, the "
+        "webchat command exits immediately without starting the web "
+        "server or any APRS threads.",
+    ),
     cfg.StrOpt(
         "web_ip",
         default="0.0.0.0",

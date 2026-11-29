@@ -151,8 +151,22 @@ def _is_gps_extension_active():
         return False
 
 
+def _is_extension_enabled():
+    """Check if the extension is enabled in config.
+
+    When false, `aprsd webchat` exits before starting the web server or
+    any APRS threads.
+    """
+    return bool(CONF.aprsd_webchat_extension.enabled)
+
+
 class WebChatPacketMonitor:
     """Class to monitor packets for the webchat UI radio icon blinking."""
+
+    def is_enabled(self) -> bool:
+        # Required by aprsd's PacketMonitor protocol. The collector calls
+        # this per packet; we are only registered when we are enabled.
+        return True
 
     def rx(self, packet: packets.Packet):
         if getattr(packet, "to_call", None) == CONF.callsign:
@@ -1383,6 +1397,13 @@ def webchat(ctx, flush, port):
 
     # setup webchat logging settings.
     webchat_utils.setup_logging(loglevel=loglevel)
+
+    if not _is_extension_enabled():
+        LOG.info(
+            "aprsd-webchat-extension is disabled "
+            "([aprsd_webchat_extension] enabled = false); exiting.",
+        )
+        return
 
     LOG.info(f"Python version: {sys.version}")
     LOG.info(f"APRSD Started version: {aprsd.__version__}")

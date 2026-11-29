@@ -1,3 +1,5 @@
+import os
+import tempfile
 import typing as t
 import unittest
 from unittest import mock
@@ -5,11 +7,13 @@ from unittest import mock
 import flask
 import flask_socketio
 from aprsd import conf  # noqa: F401
+from aprsd.main import cli
 from aprsd.packets import core
 from click.testing import CliRunner
 from oslo_config import cfg
 
 from aprsd_webchat_extension.cmds import webchat
+from aprsd_webchat_extension.conf import main as conf_main
 
 from . import fake
 
@@ -915,3 +919,59 @@ class TestCalculateLocationData(unittest.TestCase):
         """The callsign in input must be preserved in the output."""
         result = webchat._calculate_location_data(self._base_data(callsign="K9TEST"))
         self.assertEqual(result["callsign"], "K9TEST")
+
+
+class TestEnabledOption(unittest.TestCase):
+    """The [aprsd_webchat_extension] enabled option."""
+
+    def test_enabled_option_is_read_from_config_file(self):
+        """A real config file with enabled = false must be parsed as False."""
+        test_conf = cfg.ConfigOpts()
+        conf_main.register_opts(test_conf)
+        with tempfile.NamedTemporaryFile("w", suffix=".conf", delete=False) as fh:
+            fh.write("[aprsd_webchat_extension]\nenabled = false\n")
+            path = fh.name
+        self.addCleanup(os.unlink, path)
+        test_conf([], project="aprsd", default_config_files=[path])
+        self.assertFalse(test_conf.aprsd_webchat_extension.enabled)
+
+
+class TestWebChatPacketMonitor(unittest.TestCase):
+    """The monitor is registered when the webchat command starts."""
+
+    def test_conforms_to_packet_monitor_protocol(self):
+        from aprsd.packets.collector import PacketMonitor
+
+        # register() rejects a monitor missing is_enabled() on aprsd 5.1.0.
+        self.assertIsInstance(webchat.WebChatPacketMonitor, PacketMonitor)
+
+    def test_is_enabled_always_true_when_registered(self):
+        """Registration only happens behind the enabled gate, so rx/tx run."""
+        self.assertTrue(webchat.WebChatPacketMonitor().is_enabled())
+
+    @mock.patch(
+        "aprsd_webchat_extension.cmds.webchat._is_extension_enabled",
+        return_value=False,
+    )
+    def test_disabled_extension_exits_before_starting(self, mock_enabled):
+        """enabled = false must not start the client, web server or threads."""
+        runner = CliRunner()
+        with (
+            mock.patch(
+                "aprsd_webchat_extension.cmds.webchat.APRSDClient"
+            ) as client_cls,
+            mock.patch(
+                "aprsd_webchat_extension.cmds.webchat.service.ServiceThreads"
+            ) as service_cls,
+            mock.patch("aprsd_webchat_extension.cmds.webchat.init_flask") as init_flask,
+            mock.patch(
+                "aprsd_webchat_extension.cmds.webchat.webchat_utils.setup_logging"
+            ),
+        ):
+            result = runner.invoke(cli, ["webchat"], catch_exceptions=False)
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        mock_enabled.assert_called_once()
+        client_cls.assert_not_called()
+        service_cls.assert_not_called()
+        init_flask.assert_not_called()
