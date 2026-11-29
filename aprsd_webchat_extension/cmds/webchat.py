@@ -170,25 +170,19 @@ class WebChatPacketMonitor:
 
     def rx(self, packet: packets.Packet):
         if getattr(packet, "to_call", None) == CONF.callsign:
-            self._notify("rx_pkt", packet)
+            socketio.emit(
+                "rx_pkt",
+                packet.__dict__,
+                namespace="/sendmsg",
+            )
 
     def tx(self, packet: packets.Packet):
         if getattr(packet, "from_call", None) == CONF.callsign:
-            self._notify("tx_pkt", packet)
-
-    @staticmethod
-    def _notify(event, packet):
-        # The UI only reads _type/from_call/to_call. packet.__dict__ holds
-        # values Socket.IO cannot encode (e.g. Position, raw_dict).
-        socketio.emit(
-            event,
-            {
-                "_type": getattr(packet, "_type", type(packet).__name__),
-                "from_call": getattr(packet, "from_call", None),
-                "to_call": getattr(packet, "to_call", None),
-            },
-            namespace="/sendmsg",
-        )
+            socketio.emit(
+                "tx_pkt",
+                packet.__dict__,
+                namespace="/sendmsg",
+            )
 
     def flush(self):
         pass
